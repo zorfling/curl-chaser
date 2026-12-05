@@ -413,10 +413,11 @@ function music(){
   }
 }
 function aUpdate(){
-  const c=AU.c;if(!c||c.state!=='running')return;const n=c.currentTime,set=(g,v)=>g.gain.setTargetAtTime(v,n,.12);
+  const c=AU.c;if(!c||c.state!=='running')return;const n=c.currentTime,set=(g,v,tc)=>g.gain.setTargetAtTime(v,n,tc||.12);
   const play=st==='play',close=clamp(1-gap/.35,0,1),inB=barrel&&barrel.ph==='on';
-  const sw=Math.max(0,Math.sin(n*.9));set(AU.ocean,st==='play'?.02+.07*sw*sw:.06);
-  const bw=barrel&&barrel.ph==='warn'?Math.min(1,barrel.k/1.8):inB?1:0;set(AU.roar,play?bw*(.22+close*.18):st==='wipe'?.2:0);
+  const sw=Math.max(0,Math.sin(n*.9));const over=st==='over'; // game-over screen: let the wipeout roar and ocean bed tail off to silence (~2-3s) instead of droning on
+  set(AU.ocean,st==='play'?.02+.07*sw*sw:over?0:.06,over?.7:0);
+  const bw=barrel&&barrel.ph==='warn'?Math.min(1,barrel.k/1.8):inB?1:0;set(AU.roar,play?bw*(.22+close*.18):st==='wipe'?.2:0,over?.5:0);
   set(AU.hiss,play&&!air?clamp(Math.abs(vy),0,1.6)*v*.45:0);
   set(AU.wind,play?v*.12+(air?.18:0):0);
   if(play&&AU.mus){if(AU.next<n)AU.next=n+.05;music()}
@@ -453,11 +454,18 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyP'||e.code==='Escape'){st==='play'?pause():resume()}
 });
 addEventListener('keyup',e=>{if(KEYS.includes(e.code))hold=false;if(DOWN.includes(e.code))down=false});
-addEventListener('blur',()=>{hold=false;down=false;pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AU.c)AU.c.suspend().catch(()=>{})}else if(AU.c&&st!=='pause')AU.c.resume().catch(()=>{})});
+// audio runs only while the page is visible and focused (any state but pause); otherwise the ocean bed keeps going on menu/wipe/over
+function aWake(off){const c=AU.c;if(!c)return;if(off||document.hidden||!document.hasFocus()||st==='pause')c.suspend().catch(()=>{});else c.resume().catch(()=>{})}
+addEventListener('blur',()=>{hold=false;down=false;pause();aWake(true)});
+addEventListener('focus',()=>aWake());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();aWake()});
+// watchdog: lid close / screen lock / display sleep can stop frames without firing blur or visibilitychange, so no frames = no sound
+let lastFrame=performance.now(),stalled=false;
+setInterval(()=>{if(!stalled&&performance.now()-lastFrame>500){stalled=true;aWake(true)}},250);
 
 let last=performance.now();
 function loop(now){
+  lastFrame=performance.now();if(stalled){stalled=false;aWake()}
   const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
   if(st==='play')update(dt);
   else if(st==='menu')demo(dt);
