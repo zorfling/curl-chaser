@@ -454,7 +454,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(KEYS.includes(e.code))hold=false;if(DOWN.includes(e.code))down=false});
 addEventListener('blur',()=>{hold=false;down=false;pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AU.c)AU.c.suspend().catch(()=>{})}else if(AU.c&&st!=='pause')AU.c.resume().catch(()=>{})});
 
 let last=performance.now();
 function loop(now){
