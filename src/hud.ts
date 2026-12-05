@@ -1,13 +1,14 @@
 /* ---------- HUD, popups and overlay visibility ---------- */
-import {$,R,clamp} from './util.js';
-import {S} from './state.js';
-import {cam} from './scene.js';
-import {placeMe,surfPos} from './actors.js';
-import {emit} from './particles.js';
-import {sfx} from './audio.js';
+import {$,R,clamp} from './util';
+import {S} from './state';
+import {cam} from './scene';
+import {placeMe,surfPos} from './actors';
+import {emit} from './particles';
+import {sfx} from './audio';
 
-export function pop(s,col){const d=document.createElement('div');d.className='pop';d.textContent=s;d.style.color=col||'#fff';$('pops').appendChild(d);setTimeout(()=>d.remove(),1450)}
-export function celebrate(tu,b){sfx(tu>0?'cele':'pocket');const c=$('cele'),[h,sub]=tu>=5?['Green room!','Deep in the tube for '+tu.toFixed(1)+'s']:tu>=2.5?['Barrelled!',tu.toFixed(1)+'s in the tube']:tu>0?['Made it out!',tu.toFixed(1)+'s of cover']:['Survived the section','Stay near the curl for tube time'];c.querySelector('b').textContent=h;c.querySelector('span').textContent=sub+(b?' · +'+b:'');c.hidden=false;c.classList.remove('go');void c.offsetWidth;c.classList.add('go');clearTimeout(c._t);c._t=setTimeout(()=>{c.hidden=true},2400);
+export function pop(s:string,col?:string){const d=document.createElement('div');d.className='pop';d.textContent=s;d.style.color=col||'#fff';$('pops').appendChild(d);setTimeout(()=>d.remove(),1450)}
+let celeT:number|undefined;
+export function celebrate(tu:number,b:number){sfx(tu>0?'cele':'pocket');const c=$('cele'),[h,sub]=tu>=5?['Green room!','Deep in the tube for '+tu.toFixed(1)+'s']:tu>=2.5?['Barrelled!',tu.toFixed(1)+'s in the tube']:tu>0?['Made it out!',tu.toFixed(1)+'s of cover']:['Survived the section','Stay near the curl for tube time'];c.querySelector('b')!.textContent=h;c.querySelector('span')!.textContent=sub+(b?' · +'+b:'');c.hidden=false;c.classList.remove('go');void c.offsetWidth;c.classList.add('go');clearTimeout(celeT);celeT=window.setTimeout(()=>{c.hidden=true},2400);
   if(tu>0){placeMe();for(let i=0;i<170;i++)emit(surfPos.x+R(-3,3),surfPos.y+R(0,4),cam.position.z-R(2.5,7),R(-2,2),R(0,3),-R(18,34),R(.6,1.2))}}
 export function hud(){
   $('sc').textContent=Math.floor(S.score).toLocaleString();$('bs').textContent='Best '+Math.max(S.best,Math.floor(S.score)).toLocaleString();

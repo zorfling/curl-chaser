@@ -1,7 +1,7 @@
-# Static site: no build step, publish the repo root.
+# Vite build: TypeScript in src/ is bundled into dist/.
 [build]
-  publish = "."
-  command = ""
+  publish = "dist"
+  command = "npm run build"
 
 [[headers]]
   for = "/*"

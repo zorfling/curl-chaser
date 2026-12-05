@@ -1,23 +1,23 @@
 /* ---------- per-frame scene sync: maps normalised sim state into the 3D scene ---------- */
 import * as THREE from 'three';
-import {R,clamp} from './util.js';
-import {S} from './state.js';
-import {cam,sun,land,ocean,dl,SUN} from './scene.js';
-import {UP,K,P,Nn,T0,bez} from './shape.js';
-import {buildWave} from './wave.js';
-import {emit} from './particles.js';
-import {me,orient,placeMe,surfPos,surfUp} from './actors.js';
+import {R,clamp} from './util';
+import {S} from './state';
+import {cam,sun,land,ocean,dl,SUN} from './scene';
+import {UP,K,P,Nn,T0,bez} from './shape';
+import {buildWave} from './wave';
+import {emit} from './particles';
+import {me,orient,placeMe,surfPos,surfUp} from './actors';
 
 const tv=new THREE.Vector3(),tn=new THREE.Vector3(),qs=new THREE.Quaternion();
 const camPos=new THREE.Vector3(0,4,10),look=new THREE.Vector3(),camT=new THREE.Vector3();
-export function sync(dt){
+export function sync(dt:number){
   const {st,t,barrel,y,vy,v,air,rot,gap,cs}=S; // read-only snapshot for this frame
   const bc=!barrel?0:barrel.ph==='warn'?barrel.k/1.8:barrel.ph==='on'?1:Math.max(0,1-barrel.k/1.6);
   placeMe();const zs=surfPos.z,cz=-S.curlX*K;
   buildWave(zs,cz,bc);
   // player
   if(st==='wipe'||st==='over'){const b=me.children[0];b.rotation.x+=dt*7;b.rotation.z+=dt*4;b.position.y-=dt*.6;me.visible=S.wipeT<1.3}
-  else{me.position.copy(surfPos);const q=orient(me,clamp(y,0,1),air?0:vy,v,surfUp);if(air)q.multiply(qs.setFromAxisAngle(UP,-rot*Math.PI/180));me.quaternion.slerp(q,1-Math.exp(-dt*(air?30:14)))}
+  else{me.position.copy(surfPos);const q=orient(clamp(y,0,1),air?0:vy,v,surfUp);if(air)q.multiply(qs.setFromAxisAngle(UP,-rot*Math.PI/180));me.quaternion.slerp(q,1-Math.exp(-dt*(air?30:14)))}
   // obstacles
   for(const o of S.obs){
     const f=o.f,z=-o.x*K;P(f,tv);Nn(f,tn);const m=o.m;
@@ -25,7 +25,7 @@ export function sync(dt){
     if(o.k==='rock'){lift=.1}else if(o.k==='shell'){lift=.75+Math.sin(t*3+o.ph)*.12}else if(o.k==='blue'){lift=.8+Math.sin(t*2+o.ph)*.1;const p=1+Math.sin(t*4+o.ph)*.12;m.userData.bell.scale.set(p,2-p,p)}else if(o.k==='dolphin'){lift=.15+Math.sin(t*1.7+o.ph)*1.3}
     const fw=o.k==='surfer'?Math.sin(t*1.6+o.ph)*.04:0;if(fw){P(f+fw,tv);Nn(f+fw,tn)}
     m.position.set(tv.x,tv.y,z).addScaledVector(tn,lift);
-    if(o.k==='surfer')m.quaternion.copy(orient(m,f+fw,Math.cos(t*1.6+o.ph)*.07,o.vx+.12,tn));
+    if(o.k==='surfer')m.quaternion.copy(orient(f+fw,Math.cos(t*1.6+o.ph)*.07,o.vx+.12,tn));
     else{m.quaternion.setFromUnitVectors(UP,tn);if(o.k==='shell')m.rotateY(t*2.5+o.ph);if(o.k==='dolphin')m.rotateX(-Math.atan(Math.cos(t*1.7+o.ph)*1.3)*.75)}
     o.pos=(o.pos||new THREE.Vector3()).copy(m.position).addScaledVector(tn,o.k==='rock'?.4:.1);
   }

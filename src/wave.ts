@@ -1,12 +1,12 @@
 /* ---------- the wave mesh, rebuilt every frame ---------- */
 import * as THREE from 'three';
-import {clamp,sm} from './util.js';
-import {scene,SUN,FOG} from './scene.js';
-import {P,bez} from './shape.js';
+import {clamp,sm} from './util';
+import {scene,SUN,FOG} from './scene';
+import {P,bez} from './shape';
 
 const tv=new THREE.Vector3();
 const NZ=110,BACK=[[-75,0,.12],[-24,0,.28],[-13,1.8,.55],[-8.4,4.6,.85]],NF=22,FL=[1.2,4,12,35,95],MA=BACK.length+NF+FL.length,MB=16;
-function ribbon(M,flip){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NZ*M*3),3));g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(NZ*M),1));g.setAttribute('aF',new THREE.BufferAttribute(new Float32Array(NZ*M),1));const ix=[];for(let i=0;i<NZ-1;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;flip?ix.push(a,b,a+1,b,b+1,a+1):ix.push(a,a+1,b,b,a+1,b+1)}g.setIndex(ix);return g}
+function ribbon(M:number,flip:boolean){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NZ*M*3),3));g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(NZ*M),1));g.setAttribute('aF',new THREE.BufferAttribute(new Float32Array(NZ*M),1));const ix=[];for(let i=0;i<NZ-1;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;flip?ix.push(a,b,a+1,b,b+1,a+1):ix.push(a,a+1,b,b,a+1,b+1)}g.setIndex(ix);return g}
 const waveMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uSun:{value:SUN},uFog:{value:FOG},uNear:{value:45},uFar:{value:175}},
 vertexShader:`attribute float aS;attribute float aF;varying vec3 vN;varying vec3 vW;varying float vS;varying float vF;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vS=aS;vF=aF;gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -31,9 +31,10 @@ void main(){
  gl_FragColor=vec4(col,1.);}`});
 const gA=ribbon(MA,false),gB=ribbon(MB,true),wA=new THREE.Mesh(gA,waveMat),wB=new THREE.Mesh(gB,waveMat);wA.frustumCulled=wB.frustumCulled=false;scene.add(wA,wB);
 // zs: surfer's world z, cz: curl's world z, bc: barrel closure 0..1
-export function buildWave(zs,cz,bc){
-  const pA=gA.attributes.position.array,sA=gA.attributes.aS.array,fA=gA.attributes.aF.array,pB=gB.attributes.position.array,sB=gB.attributes.aS.array,fB=gB.attributes.aF.array;
-  const put=(p,sa,fa,k,x,y,z,s,f)=>{p[k*3]=x;p[k*3+1]=y;p[k*3+2]=z;sa[k]=s;fa[k]=f};
+const arr=(g:THREE.BufferGeometry,n:string)=>(g.getAttribute(n) as THREE.BufferAttribute).array as Float32Array;
+export function buildWave(zs:number,cz:number,bc:number){
+  const pA=arr(gA,'position'),sA=arr(gA,'aS'),fA=arr(gA,'aF'),pB=arr(gB,'position'),sB=arr(gB,'aS'),fB=arr(gB,'aF');
+  const put=(p:Float32Array,sa:Float32Array,fa:Float32Array,k:number,x:number,y:number,z:number,s:number,f:number)=>{p[k*3]=x;p[k*3+1]=y;p[k*3+2]=z;sa[k]=s;fa[k]=f};
   for(let i=0;i<NZ;i++){
     const z=zs+24-200*Math.pow(i/(NZ-1),1.5),d=z-cz,brk=sm(0,16,d),hs=1-.7*brk,foam=sm(-3,7,d),ahead=-d;
     let qm=d>0?Math.max(.1,1-brk):Math.max(.1,clamp(1-ahead/18,0,1));

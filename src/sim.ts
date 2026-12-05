@@ -1,18 +1,18 @@
 /* ---------- gameplay simulation (normalised units, no rendering) ---------- */
 import * as THREE from 'three';
-import {$,R,clamp} from './util.js';
-import {S} from './state.js';
-import {scene} from './scene.js';
-import {me,makeObs,RAD,placeMe,surfPos,surfUp} from './actors.js';
-import {emit} from './particles.js';
-import {sfx} from './audio.js';
-import {pop,celebrate,ui} from './hud.js';
+import {$,R,clamp} from './util';
+import {S,type ObsKind} from './state';
+import {scene} from './scene';
+import {me,makeObs,RAD,placeMe,surfPos,surfUp} from './actors';
+import {emit} from './particles';
+import {sfx} from './audio';
+import {pop,celebrate,ui} from './hud';
 
 const tw=new THREE.Vector3();
 function clearObs(){S.obs.forEach(o=>scene.remove(o.m));S.obs=[]}
 export function reset(){clearObs();S.t=0;S.score=0;S.px=0;S.v=.32;S.y=.55;S.vy=0;S.air=false;S.rot=0;S.curlX=-.3;S.spawnAt=2.2;S.barrel=null;S.nextBarrel=R(18,24);S.lipT=0;S.tT=0;S.mult=1;S.wipeT=0;S.gap=.3;S.shells=0;S.newBest=false;me.visible=true;me.children[0].rotation.set(0,0,0);me.children[0].position.set(0,0,0)}
-function spawn(x){
-  const r=Math.random(),add=(k,f,vx,extra)=>S.obs.push(Object.assign({k,x,f,vx,ph:R(0,6),m:makeObs(k)},extra||{}));
+function spawn(x:number){
+  const r=Math.random(),add=(k:ObsKind,f:number,vx:number)=>{S.obs.push({k,x,f,vx,ph:R(0,6),m:makeObs(k)})};
   if(r<.3){const f0=R(.35,.75);for(let i=0;i<5;i++)S.obs.push({k:'shell',x:x+i*.06,f:clamp(f0-Math.sin(i/4*Math.PI)*.2,.24,.94),vx:0,ph:i,m:makeObs('shell')});return}
   if(r<.5)return add('rock',R(.78,.97),0);
   if(r<.65&&!S.barrel)return add('surfer',R(.32,.7),.11);
@@ -20,9 +20,9 @@ function spawn(x){
   if(r<.94)return add('kelp',R(.62,.94),0);
   add('dolphin',R(.45,.72),-.04);
 }
-function wipe(msg){sfx('wipe');S.st='wipe';S.wipeT=0;S.hold=false;$('why').textContent=msg;const s=Math.floor(S.score);S.newBest=s>S.best;if(S.newBest){S.best=s;try{localStorage.setItem('curlChaser3dBest',S.best)}catch(e){}}ui()}
+function wipe(msg:string){sfx('wipe');S.st='wipe';S.wipeT=0;S.hold=false;$('why').textContent=msg;const s=Math.floor(S.score);S.newBest=s>S.best;if(S.newBest){S.best=s;try{localStorage.setItem('curlChaser3dBest',String(S.best))}catch(e){}}ui()}
 
-export function update(dt){
+export function update(dt:number){
   S.t+=dt;S.cs=Math.min(.63,.32+S.t*.005);
   if(!S.barrel&&S.t>S.nextBarrel){S.barrel={ph:'warn',k:0,tube:0};pop('It’s throwing. Stay low!','#ffd166');sfx('warn')}
   if(S.barrel){const b=S.barrel;b.k+=dt;
@@ -65,13 +65,13 @@ export function update(dt){
     if(o.hit||S.air||!o.pos)continue;
     if(o.pos.distanceTo(sc)<RAD[o.k]){
       if(o.k==='shell'){S.score+=25*S.mult;S.shells++;pop('+'+25*S.mult,'#ffc2d4');sfx('shell');scene.remove(o.m);obs.splice(i,1)}
-      else if(o.k==='kelp'){o.hit=1;S.v*=.7;pop('Kelp! Slowed down','#c9e27a');sfx('kelp')}
-      else if(o.k==='dolphin'){o.hit=1;S.score+=150;pop('Dolphin high five +150','#9fe7ff');sfx('dolphin')}
-      else return wipe({rock:'Hit a rock on the inside.',surfer:'Collided with a drop-in. Classic.',blue:'Jellyfish sting. Ouch.'}[o.k]);
+      else if(o.k==='kelp'){o.hit=true;S.v*=.7;pop('Kelp! Slowed down','#c9e27a');sfx('kelp')}
+      else if(o.k==='dolphin'){o.hit=true;S.score+=150;pop('Dolphin high five +150','#9fe7ff');sfx('dolphin')}
+      else return wipe(({rock:'Hit a rock on the inside.',surfer:'Collided with a drop-in. Classic.',blue:'Jellyfish sting. Ouch.'} as Record<string,string>)[o.k]);
     }
   }
 }
 // attract-mode ride behind the menu
-export function demo(dt){S.t+=dt;S.cs=.26;S.px+=.26*dt;S.y=.5+Math.sin(S.t*1.4)*.32;S.vy=Math.cos(S.t*1.4)*.45;S.v=.26;S.air=false;S.curlX=S.px-.21;S.gap=.21}
+export function demo(dt:number){S.t+=dt;S.cs=.26;S.px+=.26*dt;S.y=.5+Math.sin(S.t*1.4)*.32;S.vy=Math.cos(S.t*1.4)*.45;S.v=.26;S.air=false;S.curlX=S.px-.21;S.gap=.21}
 // wipeout / game-over: the curl rolls over the surfer
-export function aftermath(dt){S.t+=dt;S.wipeT+=dt;if(S.curlX<S.px+.1)S.curlX+=.3*dt;S.gap=S.px-S.curlX}
+export function aftermath(dt:number){S.t+=dt;S.wipeT+=dt;if(S.curlX<S.px+.1)S.curlX+=.3*dt;S.gap=S.px-S.curlX}
