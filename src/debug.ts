@@ -10,13 +10,14 @@
    power=low|high   WebGL powerPreference
    prec=mediump|lowp   shader precision
    gl1         force WebGL 1
+   mips=1      generate texture mipmaps (off by default: they crash Chrome 160 on Mali, crbug.com/551065272)
 */
 const q=new URLSearchParams(location.search);
 const num=(k:string)=>{const v=q.get(k);return v!==null&&v!==''&&isFinite(+v)?+v:null};
 const off=(k:string)=>q.get(k)==='0';
 const power=q.get('power');
 const prec=q.get('prec');
-const SWITCHES=['aa','dpr','wave','normals','parts','fog','power','prec','gl1'];
+const SWITCHES=['aa','dpr','wave','normals','parts','fog','power','prec','gl1','mips'];
 
 export const DBG={
   on:q.has('debug')||SWITCHES.some(k=>q.has(k)),
@@ -29,6 +30,7 @@ export const DBG={
   power:(power==='low'?'low-power':power==='high'?'high-performance':'default') as WebGLPowerPreference,
   prec:(prec==='mediump'||prec==='lowp'?prec:'highp') as 'highp'|'mediump'|'lowp',
   gl1:q.has('gl1'),
+  mips:q.get('mips')==='1',
 };
 
 const t0=performance.now();
@@ -66,6 +68,6 @@ if(DBG.on){
   console.error=(...a:unknown[])=>{ce(...a);dlog('console.error '+fmt(a))};
   console.warn=(...a:unknown[])=>{cw(...a);dlog('console.warn '+fmt(a))};
   dlog(navigator.userAgent);
-  dlog('switches '+JSON.stringify({aa:DBG.aa,dpr:DBG.dpr,wave:DBG.wave,normals:DBG.normals,parts:DBG.parts,fog:DBG.fog,power:DBG.power,prec:DBG.prec,gl1:DBG.gl1}));
+  dlog('switches '+JSON.stringify({aa:DBG.aa,dpr:DBG.dpr,wave:DBG.wave,normals:DBG.normals,parts:DBG.parts,fog:DBG.fog,power:DBG.power,prec:DBG.prec,gl1:DBG.gl1,mips:DBG.mips}));
   dlog('devicePixelRatio '+devicePixelRatio+' · screen '+screen.width+'×'+screen.height);
 }

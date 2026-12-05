@@ -30,7 +30,11 @@ export const FOG=new THREE.Color('#f5ad80');if(DBG.fog)scene.fog=new THREE.Fog(F
 let fitN=0;
 const fit=()=>{const r=stage.getBoundingClientRect(),a=Math.max(.3,r.width/Math.max(1,r.height));R3.setSize(r.width,r.height,false);if(DBG.on&&fitN++<5)dlog('canvas '+cv.width+'×'+cv.height+' px');cam.aspect=a;cam.fov=a<.8?74:a<1.2?66:56;cam.updateProjectionMatrix()};
 const ro=new ResizeObserver(fit);ro.observe(stage);fit();
-export const tex=(w:number,h:number,fn:(g:CanvasRenderingContext2D,w:number,h:number)=>void)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d')!,w,h);const t=new THREE.CanvasTexture(c);return t};
+export const tex=(w:number,h:number,fn:(g:CanvasRenderingContext2D,w:number,h:number)=>void)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d')!,w,h);const t=new THREE.CanvasTexture(c);
+  // No mipmaps: Chrome 160's Mali workaround (recreate_mipmap_levels_before_generate, crbug.com/551065272) loses the WebGL
+  // context on any glGenerateMipmap. These textures are tiny and mostly magnified, so mipmaps buy nothing. ?mips=1 re-enables.
+  if(!DBG.mips){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter}
+  return t};
 scene.background=tex(4,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2e2458');gr.addColorStop(.3,'#8a3f7c');gr.addColorStop(.46,'#e8687a');gr.addColorStop(.56,'#f5ad80');gr.addColorStop(1,'#f5ad80');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 export const SUN=new THREE.Vector3(.55,.24,-1).normalize();
 scene.add(new THREE.HemisphereLight('#ffd9b8','#0b4f6c',.85));
