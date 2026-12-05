@@ -2,7 +2,7 @@
 
 An endless 3D surf runner. You ride a golden-hour point break with the breaking curl chasing you. Pump for speed, launch airs off the lip, and get barrelled.
 
-- **`/`**: the 3D game (Three.js, single file)
+- **`/`**: the 3D game (Three.js, plain ES modules in `src/`)
 - **`/classic/`**: the original 2D canvas version
 
 [![Netlify Status](https://api.netlify.com/api/v1/badges/88602a3e-ac17-4d33-8a1a-c99c0b5350dc/deploy-status)](https://app.netlify.com/projects/curl-chaser/deploys)
@@ -26,7 +26,7 @@ An endless 3D surf runner. You ride a golden-hour point break with the breaking 
 
 ## Run locally
 
-It's a static site with no build step. Serve the folder:
+It's a static site with no build step. Serve the folder over HTTP (opening `index.html` from disk won't work, because browsers block ES modules on `file://`):
 
 ```sh
 npx serve .
@@ -34,21 +34,21 @@ npx serve .
 python3 -m http.server 8000
 ```
 
-Three.js (0.149.0) and Google Fonts load from CDNs. All sound is synthesised with Web Audio, so there are no asset files.
+Three.js (0.149.0, via an import map) and Google Fonts load from CDNs. All sound is synthesised with Web Audio, so there are no asset files.
 
 ## Tuning
 
-The main gameplay numbers are inside `update()` in `index.html`:
+The main gameplay numbers are inside `update()` in `src/sim.js`:
 
 | What | Where |
 | --- | --- |
-| Curl speed and ramp | `cs=Math.min(.63,.32+t*.005)` |
-| Max lead on the curl | `if(gap>.7)` |
-| Air speed threshold | `v>.36` (and the `.bar u{left:40%}` marker) |
-| Speed drain in the air | `v-.24*dt` |
-| Pump gain and cost | `Math.max(0,vy)*.44 - Math.max(0,-vy)*.12` |
-| Barrel danger zone and grace | `y<.16` and `tT>.2` |
-| Pocket and tube distance | `gap<.2` and `gap<.36` |
+| Curl speed and ramp | `S.cs=Math.min(.63,.32+S.t*.005)` |
+| Max lead on the curl | `if(S.gap>.7)` |
+| Air speed threshold | `S.v>.36` (and `ok=S.v>.36` in `src/hud.js`, plus the `.bar u{left:40%}` marker in `index.html`) |
+| Speed drain in the air | `S.v-.24*dt` |
+| Pump gain and cost | `Math.max(0,S.vy)*.44-Math.max(0,-S.vy)*.12` |
+| Barrel danger zone and grace | `S.y<.16` and `S.tT>.2` |
+| Pocket and tube distance | `S.gap<.2` and `S.gap<.36` |
 
 ## Deploy
 

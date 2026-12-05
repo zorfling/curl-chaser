@@ -1,0 +1,55 @@
+/* ---------- entry: game flow, input, audio lifecycle, main loop ---------- */
+// import order matters: modules add meshes to the scene as they load (scene → wave → particles → player)
+import {R3,scene,cam,stage,cv} from './scene.js';
+import './wave.js';
+import {stepParts} from './particles.js';
+import './actors.js';
+import {$} from './util.js';
+import {S} from './state.js';
+import {AU,aInit,aSave,aUpdate,aUI,aWake} from './audio.js';
+import {hud,ui} from './hud.js';
+import {reset,update,demo,aftermath} from './sim.js';
+import {sync} from './render.js';
+
+let last=performance.now(),lost=false;
+// mobile GPUs can drop the WebGL context under memory pressure: stop rendering, show a reload prompt in the pause panel
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;const o=$('pause'),r=$('resume');o.querySelector('h2').textContent='Graphics reset';o.querySelector('p').textContent='Your phone’s graphics chip dropped the game. Reload to keep surfing.';r.textContent='Reload';S.hold=false;S.down=false;S.st='pause';ui();if(AU.c)AU.c.suspend().catch(()=>{})});
+cv.addEventListener('webglcontextrestored',()=>location.reload());
+function start(){if(S.st==='play')return;aInit();reset();S.st='play';S.hold=false;S.down=false;ui();last=performance.now();try{stage.focus({preventScroll:true})}catch(e){}}
+function pause(){if(S.st==='play'){S.st='pause';S.hold=false;ui();if(AU.c)AU.c.suspend().catch(()=>{})}}
+function resume(){if(lost)return location.reload();if(S.st==='pause'){aInit();S.st='play';last=performance.now();ui()}}
+function showOver(){S.st='over';$('fs').textContent=Math.floor(S.score).toLocaleString();$('fb').textContent=S.best.toLocaleString();$('fsh').textContent=S.shells;$('nb').hidden=!S.newBest;ui()}
+
+$('snd').addEventListener('click',e=>{AU.on=!AU.on;aInit();aUI();aSave();e.currentTarget.blur()});
+$('mus').addEventListener('click',e=>{AU.mus=!AU.mus;aInit();aUI();aSave();e.currentTarget.blur()});
+aUI();
+$('go').addEventListener('click',start);$('again').addEventListener('click',start);$('resume').addEventListener('click',resume);$('pz').addEventListener('click',pause);
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel'))return;e.preventDefault();S.hold=true;try{stage.setPointerCapture(e.pointerId)}catch(err){}});
+['pointerup','pointercancel','lostpointercapture'].forEach(k=>stage.addEventListener(k,()=>{S.hold=false}));
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+const KEYS=['Space','ArrowUp','KeyW','ArrowLeft','KeyA'],DOWN=['ArrowRight','KeyD','ArrowDown','KeyS'];
+addEventListener('keydown',e=>{
+  if(KEYS.includes(e.code)){e.preventDefault();if(S.st==='menu'||S.st==='over'){if(!e.repeat)start();return}if(S.st==='pause'){if(!e.repeat)resume();return}S.hold=true}
+  else if(DOWN.includes(e.code)){e.preventDefault();if(S.st==='play')S.down=true}
+  else if(e.code==='KeyM'){AU.mus=!AU.mus;aInit();aUI();aSave()}
+  else if(e.code==='KeyP'||e.code==='Escape'){S.st==='play'?pause():resume()}
+});
+addEventListener('keyup',e=>{if(KEYS.includes(e.code))S.hold=false;if(DOWN.includes(e.code))S.down=false});
+addEventListener('blur',()=>{S.hold=false;S.down=false;pause();aWake(true)});
+addEventListener('focus',()=>aWake());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();aWake()});
+// watchdog: lid close / screen lock / display sleep can stop frames without firing blur or visibilitychange, so no frames = no sound
+let lastFrame=performance.now(),stalled=false;
+setInterval(()=>{if(!stalled&&performance.now()-lastFrame>500){stalled=true;aWake(true)}},250);
+
+function loop(now){
+  lastFrame=performance.now();if(stalled){stalled=false;aWake()}
+  const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
+  if(S.st==='play')update(dt);
+  else if(S.st==='menu')demo(dt);
+  else if(S.st==='wipe'||S.st==='over'){aftermath(dt);if(S.st==='wipe'&&S.wipeT>1.3)showOver()}
+  if(S.st!=='pause'){sync(dt);stepParts(dt)}
+  if(S.st!=='menu')hud();aUpdate();
+  if(!lost)R3.render(scene,cam);requestAnimationFrame(loop);
+}
+ui();requestAnimationFrame(loop);
