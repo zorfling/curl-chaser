@@ -5,6 +5,8 @@ An endless 3D surf runner. You ride a golden-hour point break with the breaking 
 - **`/`**: the 3D game (Three.js, single file)
 - **`/classic/`**: the original 2D canvas version
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/88602a3e-ac17-4d33-8a1a-c99c0b5350dc/deploy-status)](https://app.netlify.com/projects/curl-chaser/deploys)
+
 ## Controls
 
 | Action | Keyboard | Touch / mouse |
