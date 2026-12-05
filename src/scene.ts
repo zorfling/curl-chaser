@@ -1,14 +1,34 @@
 /* ---------- renderer, scene, sky, distant coast, ocean ---------- */
 import * as THREE from 'three';
 import {$,R} from './util';
+import {DBG,dlog} from './debug';
 
-export const stage=$('stage'),cv=$('cv');
-export const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+export const stage=$('stage'),cv=$<HTMLCanvasElement>('cv');
+// No WebGL (unsupported, or Chrome blocked it for this page after a GPU crash): explain, offer the 2D version, and stop loading.
+function noWebGL(err:unknown):never{
+  dlog('renderer creation failed: '+(err instanceof Error?err.message:String(err)));
+  $('menu').querySelector('p')!.textContent='3D graphics aren’t available right now. If the game just crashed, close this tab and open it again. Or play the 2D version.';
+  const go=$('go');go.textContent='Play the 2D version';go.onclick=()=>{location.href='classic/'};
+  throw err;
+}
+function makeRenderer(){
+  const opts={canvas:cv,antialias:DBG.aa,powerPreference:DBG.power,precision:DBG.prec};
+  try{return DBG.gl1?new THREE.WebGL1Renderer(opts):new THREE.WebGLRenderer(opts)}catch(e){return noWebGL(e)}
+}
+export const R3=makeRenderer();
 const COARSE=matchMedia('(pointer:coarse)').matches; // touch devices: cap resolution to keep phone GPUs from falling over
-R3.setPixelRatio(Math.min(COARSE?1.5:2,window.devicePixelRatio||1));
+R3.setPixelRatio(DBG.dpr??Math.min(COARSE?1.5:2,window.devicePixelRatio||1));
+if(DBG.on){
+  const gl=R3.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info'),hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);
+  dlog('WebGL'+(R3.capabilities.isWebGL2?'2':'1')+' · '+(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))+' · '+gl.getParameter(gl.VERSION));
+  dlog('frag highp precision '+(hp?hp.precision:'?')+' · maxTex '+R3.capabilities.maxTextureSize+' · pixelRatio '+R3.getPixelRatio());
+  cv.addEventListener('webglcontextlost',()=>dlog('CONTEXT LOST'));
+  cv.addEventListener('webglcontextrestored',()=>dlog('context restored'));
+}
 export const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.1,900);
-export const FOG=new THREE.Color('#f5ad80');scene.fog=new THREE.Fog(FOG,45,175);
-const fit=()=>{const r=stage.getBoundingClientRect(),a=Math.max(.3,r.width/Math.max(1,r.height));R3.setSize(r.width,r.height,false);cam.aspect=a;cam.fov=a<.8?74:a<1.2?66:56;cam.updateProjectionMatrix()};
+export const FOG=new THREE.Color('#f5ad80');if(DBG.fog)scene.fog=new THREE.Fog(FOG,45,175);
+let fitN=0;
+const fit=()=>{const r=stage.getBoundingClientRect(),a=Math.max(.3,r.width/Math.max(1,r.height));R3.setSize(r.width,r.height,false);if(DBG.on&&fitN++<5)dlog('canvas '+cv.width+'×'+cv.height+' px');cam.aspect=a;cam.fov=a<.8?74:a<1.2?66:56;cam.updateProjectionMatrix()};
 const ro=new ResizeObserver(fit);ro.observe(stage);fit();
 export const tex=(w:number,h:number,fn:(g:CanvasRenderingContext2D,w:number,h:number)=>void)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d')!,w,h);const t=new THREE.CanvasTexture(c);return t};
 scene.background=tex(4,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2e2458');gr.addColorStop(.3,'#8a3f7c');gr.addColorStop(.46,'#e8687a');gr.addColorStop(.56,'#f5ad80');gr.addColorStop(1,'#f5ad80');g.fillStyle=gr;g.fillRect(0,0,w,h)});

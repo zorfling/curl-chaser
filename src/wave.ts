@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {clamp,sm} from './util';
 import {scene,SUN,FOG} from './scene';
 import {P,bez} from './shape';
+import {DBG} from './debug';
 
 const tv=new THREE.Vector3();
 const NZ=110,BACK=[[-75,0,.12],[-24,0,.28],[-13,1.8,.55],[-8.4,4.6,.85]],NF=22,FL=[1.2,4,12,35,95],MA=BACK.length+NF+FL.length,MB=16;
@@ -29,9 +30,12 @@ void main(){
  col=mix(col,vec3(.93,.98,.97)*(.82+.18*fn),clamp(vF*(.75+.5*fn),0.,1.));
  col=mix(col,uFog,smoothstep(uNear,uFar,length(cameraPosition-vW)));
  gl_FragColor=vec4(col,1.);}`});
-const gA=ribbon(MA,false),gB=ribbon(MB,true),wA=new THREE.Mesh(gA,waveMat),wB=new THREE.Mesh(gB,waveMat);wA.frustumCulled=wB.frustumCulled=false;scene.add(wA,wB);
+// ?wave=basic swaps the custom shader for a stock lit material; ?wave=off hides the wave
+const mat:THREE.Material=DBG.wave==='basic'?new THREE.MeshLambertMaterial({color:'#1b8a96',side:THREE.DoubleSide}):waveMat;
+const gA=ribbon(MA,false),gB=ribbon(MB,true),wA=new THREE.Mesh(gA,mat),wB=new THREE.Mesh(gB,mat);wA.frustumCulled=wB.frustumCulled=false;wA.visible=wB.visible=DBG.wave!=='off';scene.add(wA,wB);
 // zs: surfer's world z, cz: curl's world z, bc: barrel closure 0..1
 const arr=(g:THREE.BufferGeometry,n:string)=>(g.getAttribute(n) as THREE.BufferAttribute).array as Float32Array;
+let normalsOnce=false; // ?normals=0 still computes them on the first build so the shader never sees zero normals
 export function buildWave(zs:number,cz:number,bc:number){
   const pA=arr(gA,'position'),sA=arr(gA,'aS'),fA=arr(gA,'aF'),pB=arr(gB,'position'),sB=arr(gB,'aS'),fB=arr(gB,'aF');
   const put=(p:Float32Array,sa:Float32Array,fa:Float32Array,k:number,x:number,y:number,z:number,s:number,f:number)=>{p[k*3]=x;p[k*3+1]=y;p[k*3+2]=z;sa[k]=s;fa[k]=f};
@@ -46,5 +50,5 @@ export function buildWave(zs:number,cz:number,bc:number){
     k=i*MB;
     for(let j=0;j<MB;j++){const q=qm*j/(MB-1);bez(q,tv);put(pB,sB,fB,k++,tv.x,tv.y*hs,z,1+q,Math.max(foam,sm(qm-.16,qm,q)*clamp(qm*1.6,0,.95)))}
   }
-  for(const g of [gA,gB]){g.attributes.position.needsUpdate=g.attributes.aS.needsUpdate=g.attributes.aF.needsUpdate=true;g.computeVertexNormals()}
+  for(const g of [gA,gB]){g.attributes.position.needsUpdate=g.attributes.aS.needsUpdate=g.attributes.aF.needsUpdate=true;if(DBG.normals||!normalsOnce)g.computeVertexNormals()}normalsOnce=true;
 }

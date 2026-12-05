@@ -10,10 +10,11 @@ import {AU,aInit,aSave,aUpdate,aUI,aWake} from './audio';
 import {hud,ui} from './hud';
 import {reset,update,demo,aftermath} from './sim';
 import {sync} from './render';
+import {DBG,dlog,dstat} from './debug';
 
-let last=performance.now(),lost=false;
+let last=performance.now(),lost=false,frame=0,fpsN=0,fpsT=performance.now();
 // mobile GPUs can drop the WebGL context under memory pressure: stop rendering, show a reload prompt in the pause panel
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;const o=$('pause'),r=$('resume');o.querySelector('h2')!.textContent='Graphics reset';o.querySelector('p')!.textContent='Your phone’s graphics chip dropped the game. Reload to keep surfing.';r.textContent='Reload';S.hold=false;S.down=false;S.st='pause';ui();if(AU.c)AU.c.suspend().catch(()=>{})});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;dlog('context lost on frame '+frame+' (state '+S.st+')');const o=$('pause'),r=$('resume');o.querySelector('h2')!.textContent='Graphics reset';o.querySelector('p')!.textContent='Your phone’s graphics chip dropped the game. Reload to keep surfing.';r.textContent='Reload';S.hold=false;S.down=false;S.st='pause';ui();if(AU.c)AU.c.suspend().catch(()=>{})});
 cv.addEventListener('webglcontextrestored',()=>location.reload());
 function start(){if(S.st==='play')return;aInit();reset();S.st='play';S.hold=false;S.down=false;ui();last=performance.now();try{stage.focus({preventScroll:true})}catch(e){}}
 function pause(){if(S.st==='play'){S.st='pause';S.hold=false;ui();if(AU.c)AU.c.suspend().catch(()=>{})}}
@@ -50,6 +51,13 @@ function loop(now:number){
   else if(S.st==='wipe'||S.st==='over'){aftermath(dt);if(S.st==='wipe'&&S.wipeT>1.3)showOver()}
   if(S.st!=='pause'){sync(dt);stepParts(dt)}
   if(S.st!=='menu')hud();aUpdate();
-  if(!lost)R3.render(scene,cam);requestAnimationFrame(loop);
+  if(!lost)R3.render(scene,cam);
+  frame++;
+  if(DBG.on){
+    if(frame===1)dlog('first frame rendered');
+    fpsN++;if(now-fpsT>1000){const i=R3.info.render;dstat(Math.round(fpsN*1000/(now-fpsT))+' fps · frame '+frame+' · '+i.calls+' calls · '+i.triangles+' tris · '+S.st);fpsN=0;fpsT=now}
+  }
+  requestAnimationFrame(loop);
 }
+if(DBG.on){const c0=performance.now();try{R3.compile(scene,cam);dlog('shaders compiled in '+Math.round(performance.now()-c0)+'ms · '+R3.info.programs?.length+' programs')}catch(e){dlog('compile threw '+(e instanceof Error?e.message:String(e)))}}
 ui();requestAnimationFrame(loop);
