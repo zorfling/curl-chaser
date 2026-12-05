@@ -16,7 +16,8 @@ Curl Chaser is an endless surf-runner browser game: TypeScript + Three.js, built
 npm run dev        # Vite dev server at http://localhost:5173 (hot reload)
 npm run typecheck  # tsc --noEmit; run after every change
 npm run build      # typecheck, then build into dist/
-npm run preview    # serve the built dist/
+npm run preview    # serve the built dist/ (the service worker only runs here, not in dev)
+npm run icons      # regenerate public/icons/*.png with scripts/make-icon.py (pure Python)
 ```
 
 There are no asset files: textures are drawn onto canvases at runtime and all sound is synthesised with Web Audio.
@@ -51,6 +52,10 @@ The JS is written in a dense, terse style: short identifiers (`px`, `vy`, `cs`, 
 **Main loop:** `S.st` is one of `menu`, `play`, `pause`, `wipe` or `over`. `loop()` caps `dt` at 33ms, runs `update`, `demo` or `aftermath` depending on `S.st`, then `sync`, `hud` and `aUpdate`, and renders. A watchdog suspends audio if frames stop for 500ms, which covers closing the lid, locking the screen and the display sleeping.
 
 **Barrels:** a phase machine on `S.barrel`: `warn` (1.8s), then `on` (6.5s), then `out` (1.6s). Tube time builds up while `gap<.36`.
+
+**PWA:** `vite-plugin-pwa` in `vite.config.ts` generates `manifest.webmanifest` and a Workbox `sw.js` (`registerType:'autoUpdate'`) that precaches both pages and the bundle, and caches Google Fonts at runtime. Files in `public/` (the icons) are copied as-is. If a change doesn't show up in `npm run preview`, the old service worker is still serving it: hard-reload, or clear it in DevTools → Application.
+
+**`?debug` mode** (`debug.ts`): an on-screen log plus URL switches for bisecting GPU problems on phones. Canvas textures skip mipmaps because Chrome 160 on Mali loses the context on `generateMipmap` (crbug.com/551065272); `?mips=1` re-enables them to reproduce.
 
 **localStorage keys:** `curlChaser3dBest` (3D best score), `cc3dSound` (sound and music toggles) and `curlChaserBest` (classic). Every access is wrapped in try/catch.
 

@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "icons": "python3 scripts/make-icon.py public/icons/icon-512.png 512 && python3 scripts/make-icon.py public/icons/icon-192.png 192 && python3 scripts/make-icon.py public/icons/maskable-512.png 512 maskable && python3 scripts/make-icon.py public/icons/apple-touch-icon.png 180"
   },
   "dependencies": {
     "three": "0.149.0"
@@ -14,6 +15,7 @@
   "devDependencies": {
     "@types/three": "0.149.0",
     "typescript": "5.9.3",
-    "vite": "5.4.21"
+    "vite": "5.4.21",
+    "vite-plugin-pwa": "1.3.0"
   }
 }

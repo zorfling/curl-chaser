@@ -31,8 +31,11 @@ npm install
 npm run dev        # dev server with hot reload at http://localhost:5173
 npm run typecheck  # tsc --noEmit
 npm run build      # typecheck + production build into dist/
-npm run preview    # serve dist/
+npm run preview    # serve dist/ (the only way to test the service worker locally)
+npm run icons      # regenerate the app icons in public/icons/ (pure Python, no dependencies)
 ```
+
+It's an installable PWA: `vite-plugin-pwa` generates the manifest and a service worker that precaches the game, so it plays offline. New deploys take over on the next load.
 
 Three.js (0.149.0) is bundled from npm. Google Fonts load from a CDN. All sound is synthesised with Web Audio, so there are no asset files.
 
